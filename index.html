@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Rana Ranchera</title>
-<meta name="claude:search" content="Juego arcade en 2D para móvil, al estilo de Frogger: una rana con sombrero y sarape cruza un río saltando sobre trajineras, guitarras, sombreros, chiles y piñatas. Se elige entre cuatro jugadores, cada uno con su rana y su récord, y se toca o se desliza el dedo para saltar. Comentarios de humor con jerga del mus. Fondo con pirámide, volcán y papel picado.">
+<meta name="claude:search" content="Juego arcade en 2D para móvil, al estilo de Frogger: una rana con sombrero y sarape cruza un río saltando sobre trajineras, guitarras, sombreros, chiles y piñatas. Se elige entre cuatro jugadores, cada uno con su rana y su récord, y se toca o se desliza el dedo para saltar. Comentarios de humor con jerga del mus y piques con personajes mexicanos. Fondo con pirámide, volcán y papel picado.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#c2185b">
 <meta name="mobile-web-app-capable" content="yes">
@@ -50,6 +50,7 @@ h1{font:400 clamp(32px,10vw,40px)/1.05 Chango,system-ui;margin:0 0 10px;color:#b
 #dicho{position:absolute;left:12px;right:12px;margin:auto;width:fit-content;max-width:350px;background:#fff;color:#3b0d2a;border-radius:16px;padding:8px 14px;
   text-align:center;line-height:1.25;box-shadow:0 0 0 3px #b3124f,0 5px 0 3px #0004;pointer-events:none;transition:opacity .15s;opacity:0}
 #dicho.ya{opacity:1}
+#dicho.mx{background:#0b7c7c;color:#fff;box-shadow:0 0 0 3px #ffd23f,0 5px 0 3px #0004}
 #jugar{background:#b3124f;color:#fff;font:22px/1 Chango,system-ui;padding:16px 34px 18px;border-radius:18px;box-shadow:0 6px 0 #6d0a30}
 #jugar:active{transform:translateY(4px);box-shadow:0 2px 0 #6d0a30}
 </style>
@@ -114,13 +115,47 @@ const DICHOS={
   fin5:['Buen punto, {yo}. {otro} dice que era farol.','Pares sí, {yo}. Juego, casi.'],
   fin10:['¡Vaca para {yo}! {otro} invita a la siguiente.','{yo} se lleva la partida. {otro} pide revancha.']
 };
+/* ---------- Piques: [personaje, lo que dice, lo que contesta quien juega] ---------- */
+const CHUY='Don Chuy', LUPE='Doña Lupe', AJO='El Ajolote Enmascarado', BETO='Mariachi Beto', CHAYO='Abuela Chayo';
+const PIQUES={
+  cruce:[
+    [CHUY,'¡Órale, {yo}! Ni mi trajinera va así.','Es que la tuya la empuja {otro}.'],
+    [CHUY,'¿Y eso del mus se come?','No, pero {otro} siempre se lo traga.'],
+    [AJO,'¡Te reto a dos de tres caídas!','Al agua ya me he caído yo más.'],
+    [AJO,'¿Órdago? ¿Eso es una llave?','La que te va a tumbar, máscara.'],
+    [LUPE,'¡Ándale, {yo}! Te ganaste un taco.','Que sean tres. Paga {otro}.'],
+    [BETO,'¡Ay, ay, ay! Esto merece canción.','Cóbrasela a {otro}.']],
+  caida:[
+    [CHUY,'¡No manches, {yo}! ¡Me salpicaste!','Haber puesto parabrisas.'],
+    [LUPE,'¡Híjole! ¿Eso era un salto?','Era un farol, Lupe. Muy mojado.'],
+    [AJO,'¡Uno, dos, tres! ¡Fuera, {yo}!','¡Árbitro, me ha empujado {otro}!'],
+    [AJO,'Yo vivo en el agua. ¿Y tú, {yo}?','De alquiler, por lo visto.'],
+    [CHAYO,'¡A chanclazos te enseño a saltar!','¡La chancla no, abuela!'],
+    [BETO,'Esta se llama «La rana que no supo».','Tú sí que das la nota, Beto.']],
+  quieto:[
+    [CHUY,'¿Saltas ahorita o ahorita mañana?','Ahorita. Del mexicano.'],
+    [LUPE,'¡Se me enfrían los tacos, {yo}!','Dáselos a {otro}, que no salta.'],
+    [CHAYO,'Voy por la chancla, {yo}.','¡Ya salto, ya salto!'],
+    [AJO,'¿Miedo al agua, {yo}?','Al agua, no. A tu máscara, un poco.']]
+};
 const bolsas={};
-function frase(tema){           // reparte sin repetir hasta agotar la baraja del tema
-  if(!bolsas[tema]?.length)bolsas[tema]=DICHOS[tema].map(t=>[Math.random(),t]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
-  const otros=Object.keys(JUGADORES).filter(k=>k!==e.quien), otro=JUGADORES[otros[Math.random()*otros.length|0]].nombre;
-  return bolsas[tema].pop().replaceAll('{yo}',JUGADORES[e.quien].nombre).replaceAll('{otro}',otro).replaceAll('{n}',e.cruces);
+function saca(bolsa,cartas){    // reparte sin repetir hasta agotar la baraja
+  if(!bolsas[bolsa]?.length)bolsas[bolsa]=cartas.map(t=>[Math.random(),t]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  return bolsas[bolsa].pop();
 }
-function decir(tema){$('dicho').textContent=frase(tema);$('dicho').className='ya';e.habla=2.6}
+function rellena(...textos){
+  const otros=Object.keys(JUGADORES).filter(k=>k!==e.quien), otro=JUGADORES[otros[Math.random()*otros.length|0]].nombre;
+  return textos.map(t=>t.replaceAll('{yo}',JUGADORES[e.quien].nombre).replaceAll('{otro}',otro).replaceAll('{n}',e.cruces));
+}
+const frase=tema=>rellena(saca(tema,DICHOS[tema]))[0];
+function pique(tema){const [quien,a,b]=saca('pique-'+tema,PIQUES[tema]);return rellena(`${quien}: ${a}`,`{yo}: ${b}`)}
+function globo(texto,clase){$('dicho').textContent=texto;$('dicho').className='ya '+clase;e.habla=2.6}
+function calla(){$('dicho').className='';e.habla=0;e.replica=null}
+function decir(tema){            // la mitad de las veces, pique con réplica; si no, comentario de mus
+  e.replica=null;
+  if(PIQUES[tema]&&Math.random()<.5){const [a,b]=pique(tema);globo(a,'mx');e.replica=b}
+  else globo(frase(tema),'');
+}
 const carril={};
 for(const r in CARRILES){
   const [tipo,v,hueco]=CARRILES[r], len=TIPOS[tipo], paso=len+hueco, n=Math.ceil((COL+len+.5)/paso);
@@ -176,7 +211,7 @@ function paso(dt){
   for(const r in carril)carril[r].desf+=carril[r].v*k*dt;
   for(const o of e.ondas)o.t+=dt; e.ondas=e.ondas.filter(o=>o.t<.9);
   for(const c of e.confeti){c.t+=dt;c.vy+=9*dt;c.x+=c.vx*dt;c.y+=c.vy*dt} e.confeti=e.confeti.filter(c=>c.t<1.8);
-  if(e.habla>0&&(e.habla-=dt)<=0)$('dicho').className='';
+  if(e.habla>0&&(e.habla-=dt)<=0){const b=e.replica;calla();if(b)globo(b,'')}
   const r=e.rana;
   if(e.modo==='juego'){
     if((e.quieto+=dt)>7){e.quieto=0;decir('quieto')}
@@ -417,10 +452,10 @@ function pintaJugadores(){
 }
 function panel(titulo,texto,boton,eligiendo){
   $('jugadores').hidden=!eligiendo;$('retrato').hidden=!!eligiendo;pintaJugadores();$('titulo').textContent=titulo;$('texto').textContent=texto;$('jugar').textContent=boton;$('panel').hidden=false}
-function fin(){e.modo='fin';sonar('fin');$('dicho').className='';
+function fin(){e.modo='fin';sonar('fin');calla();
   const n=e.cruces;panel(n+(n===1?' cruce':' cruces'),frase(n>=10?'fin10':n>=5?'fin5':n?'fin1':'fin0'),'¡Mus! Otra',true)}
 let previo='juego';
-function pausar(){if(['juego','caida','meta'].includes(e.modo)){previo=e.modo;e.modo='pausa';$('dicho').className='';panel('Pausa',`${JUGADORES[e.quien].nombre} está mirando las cartas.`,'Seguir')}}
+function pausar(){if(['juego','caida','meta'].includes(e.modo)){previo=e.modo;e.modo='pausa';calla();panel('Pausa',`${JUGADORES[e.quien].nombre} está mirando las cartas.`,'Seguir')}}
 $('jugar').onclick=()=>{
   if(!e.quien)return;
   despierta();$('panel').hidden=true;$('jugar').blur();
@@ -466,7 +501,7 @@ requestAnimationFrame(function ciclo(ahora){
   if(e.modo!=='pausa')while(dt>0){paso(Math.min(dt,1/60));dt-=1/60}
   dibuja();requestAnimationFrame(ciclo);
 });
-globalThis.juego={DICHOS,JUGADORES,frase,e,carril,posicion,rapidez,dibujaRana};          // lo usa scripts/prueba.js
+globalThis.juego={DICHOS,PIQUES,pique,decir,JUGADORES,frase,e,carril,posicion,rapidez,dibujaRana};          // lo usa scripts/prueba.js
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
