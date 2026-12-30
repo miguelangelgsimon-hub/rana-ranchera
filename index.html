@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Rana Ranchera</title>
-<meta name="claude:search" content="Juego arcade en 2D para móvil, al estilo de Frogger: una rana con sombrero y sarape cruza un río saltando sobre trajineras, guitarras, sombreros, chiles y piñatas. Se toca o se desliza el dedo para saltar. Fondo con pirámide, volcán y papel picado.">
+<meta name="claude:search" content="Juego arcade en 2D para móvil, al estilo de Frogger: una rana con sombrero y sarape cruza un río saltando sobre trajineras, guitarras, sombreros, chiles y piñatas. Se elige entre cuatro jugadores, cada uno con su rana y su récord, y se toca o se desliza el dedo para saltar. Comentarios de humor con jerga del mus. Fondo con pirámide, volcán y papel picado.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#c2185b">
 <meta name="mobile-web-app-capable" content="yes">
@@ -39,7 +39,17 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   box-shadow:0 0 0 7px #e6317f,0 0 0 13px #0fa3a3,0 16px 0 10px #0005}
 h1{font:400 clamp(32px,10vw,40px)/1.05 Chango,system-ui;margin:0 0 10px;color:#b3124f}
 #carta p{margin:0 0 18px;white-space:pre-line}
-#carta canvas{margin:0 auto 6px}
+#carta>canvas{margin:0 auto 6px}
+#carta [hidden]{display:none}
+#jugadores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}
+#jugadores button{display:flex;align-items:center;gap:4px;min-height:56px;padding:4px;border-radius:14px;background:#fff3c4;color:#3b0d2a;text-align:left;line-height:1.15}
+#jugadores button[aria-pressed=true]{background:#0b7c7c;color:#fff}
+#jugadores canvas{flex:none}
+#jugadores small{display:block;font-size:13px;white-space:nowrap}
+#jugar:disabled{opacity:.45}
+#dicho{position:absolute;left:12px;right:12px;margin:auto;width:fit-content;max-width:350px;background:#fff;color:#3b0d2a;border-radius:16px;padding:8px 14px;
+  text-align:center;line-height:1.25;box-shadow:0 0 0 3px #b3124f,0 5px 0 3px #0004;pointer-events:none;transition:opacity .15s;opacity:0}
+#dicho.ya{opacity:1}
 #jugar{background:#b3124f;color:#fff;font:22px/1 Chango,system-ui;padding:16px 34px 18px;border-radius:18px;box-shadow:0 6px 0 #6d0a30}
 #jugar:active{transform:translateY(4px);box-shadow:0 2px 0 #6d0a30}
 </style>
@@ -54,13 +64,13 @@ h1{font:400 clamp(32px,10vw,40px)/1.05 Chango,system-ui;margin:0 0 10px;color:#b
     <button id="sonido" aria-label="Activar o quitar el sonido"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="on" fill="none" d="M16 9q3 3 0 6M19 6q5 6 0 12"/><path class="off" d="M16 9l6 6M22 9l-6 6"/></svg></button>
     <button id="pausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="5"/></svg></button>
   </div>
+  <div id="dicho" role="status"></div>
   <div id="panel"><div id="carta">
     <canvas id="retrato"></canvas>
     <h1 id="titulo">Rana Ranchera</h1>
-    <p id="texto">Toca la pantalla para saltar adelante.
-Desliza el dedo para ir a los lados o atrás.
-¡No te caigas al agua!</p>
-    <button id="jugar">¡Ándale!</button>
+    <div id="jugadores" role="group" aria-label="¿Quién juega?"></div>
+    <p id="texto">Toca para saltar adelante. Desliza el dedo para ir a los lados o atrás.</p>
+    <button id="jugar">¿Quién juega?</button>
   </div></div>
 </div>
 <script>
@@ -74,7 +84,43 @@ const TIPOS={trajinera:3, guitarra:2.7, chile:2.2, sombrero:1.7, pinata:1.5};
 const CARRILES={
   1:['trajinera', .75,1.9], 2:['sombrero',-.85,1.3], 3:['chile', 1.05,1.7], 4:['guitarra',-.9,1.9],
   6:['pinata',    .8,1.3], 7:['trajinera',-1.15,2.2], 8:['sombrero', 1.0,1.4], 9:['chile',-1.2,1.8]};
-const NOMBRES=['LUPITA','XÓCHITL','LA CHULA','FRIDA','CHAPALA'];
+/* ---------- Jugadores: colores de la rana [patas, cuerpo, cara, boca, cinta del sombrero] ---------- */
+const JUGADORES={
+  bobby:  {nombre:'Bobby',  color:['#1f7a35','#48b84f','#5fd060','#14552a','#b3124f']},
+  javo:   {nombre:'Javo',   color:['#1b5fa8','#3d8fdd','#62b2f7','#123f73','#e8501a']},
+  gonzalo:{nombre:'Gonzalo',color:['#b8430f','#f07a2a','#ff9d50','#7a2a08','#0c8f8f']},
+  miguel: {nombre:'Miguel', color:['#5b2a9c','#8a50cf','#ad7aec','#3a1768','#2c9a45']}
+};
+const NOMBRES=['BOBBY','JAVO','GONZALO','MIGUEL','LUPITA'];       // rótulos de las trajineras
+
+/* ---------- Comentarios de mus: {yo} es quien juega, {otro} es alguien del resto, {n} los cruces ---------- */
+const DICHOS={
+  inicio:['¡Mus! Reparte {otro}, cruza {yo}.','{yo}, eres mano. ¡A saltar!','No hay mus. ¡Al agua, ranas!','{otro} ha pasado. Habla {yo}.'],
+  cruce:['¡Envido! {yo} cruza y quiere más.','¡Quiero! Y al otro lado, {yo}.','Dos piedras para {yo}. {otro}, apunta.','{otro} dice «paso». {yo} pasa… el río.','¡Duples de ancas para {yo}!','Con esa mano cruza hasta {otro}.','¡Un amarraco para la rana!'],
+  racha3:['¡Treinta y una! Juego para {yo}.','Tres seguidas: ¡medias de rana!'],
+  racha5:['¡La real! Esto no lo mejora ni {otro}.'],
+  racha10:['¡ÓRDAGO! {yo} contra el río.'],
+  record:['¡Órdago a la grande! Récord de {yo}: {n}.','Récord de {yo}: {n}. {otro} pide mus.'],
+  caida:['Órdago querido… y perdido.','{otro} hacía señas. {yo} no miraba.','No era farol, {yo}: era agua.','A la chica, {yo}. Más bajo no se puede.','Ni pares ni juego: {yo} va al punto… de remojo.','{otro} lo vio venir y no dijo nada. Compañerismo.'],
+  trajinera:['Había que ir a la grande, {yo}. A la trajinera grande.','{yo} pierde el barco. {otro} saluda desde cubierta.'],
+  guitarra:['{yo} desafina: la guitarra iba por otro lado.'],
+  sombrero:['Sombrero no querido. Se lo queda {otro}.'],
+  chile:['Pica, ¿eh? Y eso que {yo} ni ha tocado el chile.'],
+  pinata:['La piñata tenía premio. {yo}, baño.'],
+  borde:['{yo} sigue hasta Veracruz. ¡Recuerdos!','Fin de trayecto, {yo}. Esto no era un crucero.'],
+  quieto:['¿Hablas o pasas, {yo}?','{otro} ya va por el segundo café. ¡Salta!','Tanto pensar y seguro que es mus.','Se te ven las señas, {yo}. ¡Salta!'],
+  fin0:['{yo}: ni pares, ni juego, ni rana.','Cero piedras. {otro} no puede parar de reír.'],
+  fin1:['{yo} fue a la chica. Y la perdió.','{otro} dice que con esas cartas pedía mus.'],
+  fin5:['Buen punto, {yo}. {otro} dice que era farol.','Pares sí, {yo}. Juego, casi.'],
+  fin10:['¡Vaca para {yo}! {otro} invita a la siguiente.','{yo} se lleva la partida. {otro} pide revancha.']
+};
+const bolsas={};
+function frase(tema){           // reparte sin repetir hasta agotar la baraja del tema
+  if(!bolsas[tema]?.length)bolsas[tema]=DICHOS[tema].map(t=>[Math.random(),t]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  const otros=Object.keys(JUGADORES).filter(k=>k!==e.quien), otro=JUGADORES[otros[Math.random()*otros.length|0]].nombre;
+  return bolsas[tema].pop().replaceAll('{yo}',JUGADORES[e.quien].nombre).replaceAll('{otro}',otro).replaceAll('{n}',e.cruces);
+}
+function decir(tema){$('dicho').textContent=frase(tema);$('dicho').className='ya';e.habla=2.6}
 const carril={};
 for(const r in CARRILES){
   const [tipo,v,hueco]=CARRILES[r], len=TIPOS[tipo], paso=len+hueco, n=Math.ceil((COL+len+.5)/paso);
@@ -84,11 +130,12 @@ const rapidez=()=>Math.min(1+.09*e.cruces,2.1);
 const posicion=(c,i)=>((c.desf+i*c.paso)%c.vuelta+c.vuelta)%c.vuelta-c.len;
 
 /* ---------- Estado ---------- */
-const e={modo:'inicio',cruces:0,vidas:3,record:0,rana:null,cola:null,t:0,espera:0,ondas:[],confeti:[]};
+const e={quien:null,racha:0,quieto:0,habla:0,batido:false,modo:'inicio',cruces:0,vidas:3,record:0,rana:null,cola:null,t:0,espera:0,ondas:[],confeti:[]};
 const nuevaRana=()=>({x:4,fila:0,dir:0,salto:null});
 e.rana=nuevaRana();
 const guarda=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}, lee=k=>{try{return localStorage.getItem(k)}catch{return null}};
-e.record=+lee('rana-record')||0;
+const recordDe=k=>+lee('rana-record-'+k)||0;
+if(lee('rana-record')&&!lee('rana-record-miguel'))guarda('rana-record-miguel',lee('rana-record'));   // récord de la primera versión
 
 function mover(d){              // 0 arriba, 1 derecha, 2 abajo, 3 izquierda
   if(e.modo!=='juego')return;
@@ -97,6 +144,7 @@ function mover(d){              // 0 arriba, 1 derecha, 2 abajo, 3 izquierda
   const fila=r.fila+[1,0,-1,0][d], x=r.x+[0,1,0,-1][d];
   r.dir=d;
   if(fila<0||x<.2||x>COL-.2)return;
+  e.quieto=0;
   r.salto={x0:r.x,f0:r.fila,x1:x,f1:fila,t:0};
   sonar('salto');
 }
@@ -106,14 +154,18 @@ const apoyo=()=>{               // ¿hay algo bajo la rana?
   for(let i=0;i<c.n;i++){const p=posicion(c,i);if(e.rana.x>p-.12&&e.rana.x<p+c.len+.12)return true}
   return false;
 };
-function caer(){
-  e.modo='caida';e.espera=1;e.vidas--;e.cola=null;
+function caer(borde){
+  e.modo='caida';e.espera=1;e.vidas--;e.cola=null;e.racha=0;
+  const tipo=carril[e.rana.fila].tipo;
+  decir(borde?'borde':Math.random()<.4?tipo:'caida');
   for(let i=0;i<3;i++)e.ondas.push({x:e.rana.x,f:e.rana.fila,t:-i*.14});
   sonar('agua');pintaBarra();
 }
 function llegar(){
-  e.cruces++;e.modo='meta';e.espera=1.5;e.cola=null;
-  if(e.cruces>e.record){e.record=e.cruces;guarda('rana-record',e.record)}
+  e.cruces++;e.racha++;e.modo='meta';e.espera=1.5;e.cola=null;
+  const supera=e.cruces>e.record;
+  decir(supera&&e.record&&!e.batido?'record':DICHOS['racha'+e.racha]?'racha'+e.racha:'cruce');
+  if(supera){e.batido=true;e.record=e.cruces;guarda('rana-record-'+e.quien,e.record)}
   const cs=['#e6317f','#ffd23f','#0fa3a3','#ff7a1a','#fff','#7b2fbf'];
   for(let i=0;i<60;i++)e.confeti.push({x:e.rana.x,y:cielo+.4,vx:(Math.random()-.5)*9,vy:-Math.random()*6-1,c:cs[i%6],t:0});
   sonar('meta');pintaBarra();
@@ -124,8 +176,10 @@ function paso(dt){
   for(const r in carril)carril[r].desf+=carril[r].v*k*dt;
   for(const o of e.ondas)o.t+=dt; e.ondas=e.ondas.filter(o=>o.t<.9);
   for(const c of e.confeti){c.t+=dt;c.vy+=9*dt;c.x+=c.vx*dt;c.y+=c.vy*dt} e.confeti=e.confeti.filter(c=>c.t<1.8);
+  if(e.habla>0&&(e.habla-=dt)<=0)$('dicho').className='';
   const r=e.rana;
   if(e.modo==='juego'){
+    if((e.quieto+=dt)>7){e.quieto=0;decir('quieto')}
     const s=r.salto;
     if(s){
       s.t+=dt/.13;
@@ -140,7 +194,7 @@ function paso(dt){
       }
     }else if(carril[r.fila]){
       r.x+=carril[r.fila].v*k*dt;
-      if(r.x<-.15||r.x>COL+.15||!apoyo())caer();
+      const fuera=r.x<-.15||r.x>COL+.15;if(fuera||!apoyo())caer(fuera);
     }
   }else if(e.modo==='caida'||e.modo==='meta'){
     if((e.espera-=dt)<=0){
@@ -214,24 +268,24 @@ const DIB={
   }
 };
 /* Rana de frente, con sombrero y sarape, centrada en 0,0 */
-function dibujaRana(c,estirada){
+function dibujaRana(c,estirada,[patas,cuerpo,cara,boca,cinta]=JUGADORES.bobby.color){
   const k=estirada?.12:0;
   for(const s of [-1,1]){
-    linea(c,`M${s*.2} .2Q${s*.44} ${.12+k} ${s*.33} ${.38+k*1.6}`,'#1f7a35',.13);
-    linea(c,`M${s*.33} ${.38+k*1.6}l${s*.1} .03M${s*.33} ${.38+k*1.6}l${-s*.05} .07`,'#1f7a35',.07);
-    linea(c,`M${s*.2} -.08Q${s*.4} ${-.06-k} ${s*.36} ${-.26-k}`,'#1f7a35',.1);
+    linea(c,`M${s*.2} .2Q${s*.44} ${.12+k} ${s*.33} ${.38+k*1.6}`,patas,.13);
+    linea(c,`M${s*.33} ${.38+k*1.6}l${s*.1} .03M${s*.33} ${.38+k*1.6}l${-s*.05} .07`,patas,.07);
+    linea(c,`M${s*.2} -.08Q${s*.4} ${-.06-k} ${s*.36} ${-.26-k}`,patas,.1);
   }
-  disco(c,0,.08,.29,'#48b84f',.34);
+  disco(c,0,.08,.29,cuerpo,.34);
   c.save();c.beginPath();c.ellipse(0,.13,.27,.24,0,0,TAU);c.clip();                   // sarape
   ['#e6317f','#ffd23f','#0fa3a3','#fff','#ff7a1a','#7b2fbf','#e6317f'].forEach((q,i)=>{c.fillStyle=q;c.fillRect(-.3+i*.086,-.2,.087,.7)});
   c.restore();
-  disco(c,0,-.1,.3,'#5fd060',.2);                                                     // cara
-  for(const q of [-1,1]){disco(c,q*.15,-.2,.115,'#5fd060');disco(c,q*.15,-.19,.09,'#fff');disco(c,q*.14,-.18,.05,'#1a1020');disco(c,q*.14+.018,-.2,.016,'#fff');disco(c,q*.215,-.045,.04,'#ff8fa8',.026)}
-  linea(c,'M-.12 -.045Q0 .06 .12 -.045','#14552a',.03);
+  disco(c,0,-.1,.3,cara,.2);                                                     // cara
+  for(const q of [-1,1]){disco(c,q*.15,-.2,.115,cara);disco(c,q*.15,-.19,.09,'#fff');disco(c,q*.14,-.18,.05,'#1a1020');disco(c,q*.14+.018,-.2,.016,'#fff');disco(c,q*.215,-.045,.04,'#ff8fa8',.026)}
+  linea(c,'M-.12 -.045Q0 .06 .12 -.045',boca,.03);
   disco(c,0,-.285,.4,'#8a4b1f',.105);disco(c,0,-.305,.4,'#f0b93a',.1);                // sombrero
   for(let i=0;i<14;i++){const a=i*TAU/14;disco(c,Math.cos(a)*.345,-.305+Math.sin(a)*.075,.018,i%2?'#0fa3a3':'#fff')}
   forma(c,'M-.17 -.31C-.16 -.42 -.13 -.53 -.07 -.53Q0 -.48 .07 -.53C.13 -.53 .16 -.42 .17 -.31Q0 -.25 -.17 -.31Z','#ffd66b');
-  forma(c,'M-.17 -.31L-.16 -.365Q0 -.305 .16 -.365L.17 -.31Q0 -.25 -.17 -.31Z','#b3124f');
+  forma(c,'M-.17 -.31L-.16 -.365Q0 -.305 .16 -.365L.17 -.31Q0 -.25 -.17 -.31Z',cinta);
 }
 
 /* ---------- Dibujo: escenario fijo ---------- */
@@ -299,7 +353,8 @@ function ajusta(){
   fondo=prepara(COL,altoC,esc,pintaFondo);
   sprites={};
   for(const t in TIPOS)sprites[t]=(t==='trajinera'?[0,1,2,3,4]:[0]).map(v=>prepara(TIPOS[t]+.4,1.5,esc,c=>{c.translate(.2,.3);DIB[t](c,v)}));
-  sprites.rana=[0,1].map(v=>prepara(1.2,1.2,esc,c=>{c.translate(.6,.6);dibujaRana(c,v)}));
+  sprites.rana=[0,1].map(v=>prepara(1.2,1.2,esc,c=>{c.translate(.6,.6);dibujaRana(c,v,JUGADORES[e.quien]?.color)}));
+  $('dicho').style.top=barra+10+'px';
   dibuja();
 }
 function dibuja(){
@@ -350,16 +405,27 @@ function sonar(q){
 }
 
 /* ---------- Interfaz ---------- */
-function retrato(k,px){const d=Math.min(devicePixelRatio||1,3);k.width=k.height=px*d;k.style.width=k.style.height=px+'px';const c=k.getContext('2d');c.scale(px*d,px*d);c.translate(.5,.52);c.scale(.92,.92);dibujaRana(c,0)}
+function retrato(k,px,color){const d=Math.min(devicePixelRatio||1,3);k.width=k.height=px*d;k.style.width=k.style.height=px+'px';const c=k.getContext('2d');c.scale(px*d,px*d);c.translate(.5,.52);c.scale(.92,.92);dibujaRana(c,0,color)}
 function pintaBarra(){$('cruces').textContent=e.cruces;$('record').textContent=e.record;[...$('vidas').children].forEach((k,i)=>k.className=i<e.vidas?'':'no');$('vidas').setAttribute('aria-label','Vidas: '+e.vidas)}
-function panel(titulo,texto,boton){$('titulo').textContent=titulo;$('texto').textContent=texto;$('jugar').textContent=boton;$('panel').hidden=false}
-function fin(){e.modo='fin';sonar('fin');panel('¡Ay, caramba!',`Cruces: ${e.cruces}\nRécord: ${e.record}`,'Otra vez')}
+function elige(k){               // cambia de jugador: su rana y su récord
+  e.quien=k;e.record=recordDe(k);guarda('rana-quien',k);
+  for(const v of $('vidas').children)retrato(v,30,JUGADORES[k].color);
+  retrato($('retrato'),120,JUGADORES[k].color);$('jugar').disabled=false;if(e.modo==='inicio')$('jugar').textContent='¡Ándale!';pintaBarra();pintaJugadores();ajusta();
+}
+function pintaJugadores(){
+  for(const b of $('jugadores').children){const k=b.dataset.k;b.setAttribute('aria-pressed',k===e.quien);b.querySelector('small').textContent='Récord: '+recordDe(k)}
+}
+function panel(titulo,texto,boton,eligiendo){
+  $('jugadores').hidden=!eligiendo;$('retrato').hidden=!!eligiendo;pintaJugadores();$('titulo').textContent=titulo;$('texto').textContent=texto;$('jugar').textContent=boton;$('panel').hidden=false}
+function fin(){e.modo='fin';sonar('fin');$('dicho').className='';
+  const n=e.cruces;panel(n+(n===1?' cruce':' cruces'),frase(n>=10?'fin10':n>=5?'fin5':n?'fin1':'fin0'),'¡Mus! Otra',true)}
 let previo='juego';
-function pausar(){if(['juego','caida','meta'].includes(e.modo)){previo=e.modo;e.modo='pausa';panel('Pausa','La rana te espera.','Seguir')}}
+function pausar(){if(['juego','caida','meta'].includes(e.modo)){previo=e.modo;e.modo='pausa';$('dicho').className='';panel('Pausa',`${JUGADORES[e.quien].nombre} está mirando las cartas.`,'Seguir')}}
 $('jugar').onclick=()=>{
+  if(!e.quien)return;
   despierta();$('panel').hidden=true;$('jugar').blur();
   if(e.modo==='pausa'){e.modo=previo;return}
-  Object.assign(e,{modo:'juego',cruces:0,vidas:3,rana:nuevaRana(),cola:null,ondas:[],confeti:[]});pintaBarra();
+  Object.assign(e,{modo:'juego',racha:0,quieto:0,batido:false,cruces:0,vidas:3,rana:nuevaRana(),cola:null,ondas:[],confeti:[]});pintaBarra();decir('inicio');
 };
 $('pausa').onclick=()=>e.modo==='pausa'?$('jugar').click():pausar();
 $('sonido').onclick=()=>{mudo=!mudo;document.body.classList.toggle('mudo',mudo);guarda('rana-mudo',mudo?1:0);despierta()};
@@ -386,7 +452,13 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pausar()});
 addEventListener('resize',ajusta);
 
 for(let i=0;i<3;i++){const k=document.createElement('canvas');retrato(k,30);$('vidas').append(k)}
-retrato($('retrato'),120);pintaBarra();ajusta();
+for(const k in JUGADORES){
+  const b=document.createElement('button'),c=document.createElement('canvas'),t=document.createElement('span');
+  b.id='jugador-'+k;b.dataset.k=k;retrato(c,42,JUGADORES[k].color);t.textContent=JUGADORES[k].nombre;t.append(document.createElement('small'));
+  b.append(c,t);b.onclick=()=>elige(k);$('jugadores').append(b);
+}
+$('retrato').hidden=true;$('jugar').disabled=true;pintaBarra();pintaJugadores();ajusta();
+if(JUGADORES[lee('rana-quien')])elige(lee('rana-quien'));          // recuerda quién jugó la última vez en este móvil
 document.fonts?.load('20px Chango').then(ajusta).catch(()=>{});   // rehace los rótulos con la letra ya cargada
 let antes=performance.now();
 requestAnimationFrame(function ciclo(ahora){
@@ -394,7 +466,7 @@ requestAnimationFrame(function ciclo(ahora){
   if(e.modo!=='pausa')while(dt>0){paso(Math.min(dt,1/60));dt-=1/60}
   dibuja();requestAnimationFrame(ciclo);
 });
-globalThis.juego={e,carril,posicion,rapidez,dibujaRana};          // lo usa scripts/prueba.js
+globalThis.juego={DICHOS,JUGADORES,frase,e,carril,posicion,rapidez,dibujaRana};          // lo usa scripts/prueba.js
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
