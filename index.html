@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Rana Ranchera</title>
-<meta name="claude:search" content="Juego arcade en 2D para móvil, al estilo de Frogger: una rana con sombrero y sarape cruza un río saltando sobre trajineras, guitarras, sombreros, chiles y piñatas. Se elige entre cuatro jugadores, cada uno con su rana y su récord, y se toca o se desliza el dedo para saltar. Comentarios de humor con jerga del mus y piques con personajes mexicanos. Fondo con pirámide, volcán y papel picado.">
+<meta name="claude:search" content="Juego arcade en 2D para móvil, al estilo de Frogger: una rana con sombrero y sarape cruza un río saltando sobre trajineras, guitarras, sombreros, chiles y piñatas. Se elige entre cuatro jugadores, cada uno con su rana y su récord, y se toca o se desliza el dedo para saltar. Diálogos gamberros, con tacos, según la jugada: amigos que hablan de mus y personajes mexicanos. Fondo con pirámide, volcán y papel picado.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#c2185b">
 <meta name="mobile-web-app-capable" content="yes">
@@ -47,9 +47,11 @@ h1{font:400 clamp(32px,10vw,40px)/1.05 Chango,system-ui;margin:0 0 10px;color:#b
 #jugadores canvas{flex:none}
 #jugadores small{display:block;font-size:13px;white-space:nowrap}
 #jugar:disabled{opacity:.45}
-#dicho{position:absolute;left:12px;right:12px;margin:auto;width:fit-content;max-width:350px;background:#fff;color:#3b0d2a;border-radius:16px;padding:8px 14px;
-  text-align:center;line-height:1.25;box-shadow:0 0 0 3px #b3124f,0 5px 0 3px #0004;pointer-events:none;transition:opacity .15s;opacity:0}
+#dicho{position:absolute;left:12px;right:12px;margin:auto;width:fit-content;max-width:350px;background:#fff;color:#3b0d2a;border-radius:16px;padding:5px 12px 5px 6px;
+  display:flex;align-items:center;gap:8px;font-size:15px;line-height:1.2;box-shadow:0 0 0 3px #b3124f,0 5px 0 3px #0004;pointer-events:none;transition:opacity .15s;opacity:0}
 #dicho.ya{opacity:1}
+#cara{flex:none}
+#dicho.yo{flex-direction:row-reverse;padding:5px 6px 5px 12px;background:#ffd23f}
 #dicho.mx{background:#0b7c7c;color:#fff;box-shadow:0 0 0 3px #ffd23f,0 5px 0 3px #0004}
 #jugar{background:#b3124f;color:#fff;font:22px/1 Chango,system-ui;padding:16px 34px 18px;border-radius:18px;box-shadow:0 6px 0 #6d0a30}
 #jugar:active{transform:translateY(4px);box-shadow:0 2px 0 #6d0a30}
@@ -65,7 +67,7 @@ h1{font:400 clamp(32px,10vw,40px)/1.05 Chango,system-ui;margin:0 0 10px;color:#b
     <button id="sonido" aria-label="Activar o quitar el sonido"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="on" fill="none" d="M16 9q3 3 0 6M19 6q5 6 0 12"/><path class="off" d="M16 9l6 6M22 9l-6 6"/></svg></button>
     <button id="pausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="5"/></svg></button>
   </div>
-  <div id="dicho" role="status"></div>
+  <div id="dicho" role="status"><canvas id="cara"></canvas><span id="dichotexto"></span></div>
   <div id="panel"><div id="carta">
     <canvas id="retrato"></canvas>
     <h1 id="titulo">Rana Ranchera</h1>
@@ -94,68 +96,133 @@ const JUGADORES={
 };
 const NOMBRES=['BOBBY','JAVO','GONZALO','MIGUEL','LUPITA'];       // rótulos de las trajineras
 
-/* ---------- Comentarios de mus: {yo} es quien juega, {otro} es alguien del resto, {n} los cruces ---------- */
-const DICHOS={
-  inicio:['¡Mus! Reparte {otro}, cruza {yo}.','{yo}, eres mano. ¡A saltar!','No hay mus. ¡Al agua, ranas!','{otro} ha pasado. Habla {yo}.'],
-  cruce:['¡Envido! {yo} cruza y quiere más.','¡Quiero! Y al otro lado, {yo}.','Dos piedras para {yo}. {otro}, apunta.','{otro} dice «paso». {yo} pasa… el río.','¡Duples de ancas para {yo}!','Con esa mano cruza hasta {otro}.','¡Un amarraco para la rana!'],
-  racha3:['¡Treinta y una! Juego para {yo}.','Tres seguidas: ¡medias de rana!'],
-  racha5:['¡La real! Esto no lo mejora ni {otro}.'],
-  racha10:['¡ÓRDAGO! {yo} contra el río.'],
-  record:['¡Órdago a la grande! Récord de {yo}: {n}.','Récord de {yo}: {n}. {otro} pide mus.'],
-  caida:['Órdago querido… y perdido.','{otro} hacía señas. {yo} no miraba.','No era farol, {yo}: era agua.','A la chica, {yo}. Más bajo no se puede.','Ni pares ni juego: {yo} va al punto… de remojo.','{otro} lo vio venir y no dijo nada. Compañerismo.'],
-  trajinera:['Había que ir a la grande, {yo}. A la trajinera grande.','{yo} pierde el barco. {otro} saluda desde cubierta.'],
-  guitarra:['{yo} desafina: la guitarra iba por otro lado.'],
-  sombrero:['Sombrero no querido. Se lo queda {otro}.'],
-  chile:['Pica, ¿eh? Y eso que {yo} ni ha tocado el chile.'],
-  pinata:['La piñata tenía premio. {yo}, baño.'],
-  borde:['{yo} sigue hasta Veracruz. ¡Recuerdos!','Fin de trayecto, {yo}. Esto no era un crucero.'],
-  quieto:['¿Hablas o pasas, {yo}?','{otro} ya va por el segundo café. ¡Salta!','Tanto pensar y seguro que es mus.','Se te ven las señas, {yo}. ¡Salta!'],
-  fin0:['{yo}: ni pares, ni juego, ni rana.','Cero piedras. {otro} no puede parar de reír.'],
-  fin1:['{yo} fue a la chica. Y la perdió.','{otro} dice que con esas cartas pedía mus.'],
-  fin5:['Buen punto, {yo}. {otro} dice que era farol.','Pares sí, {yo}. Juego, casi.'],
-  fin10:['¡Vaca para {yo}! {otro} invita a la siguiente.','{yo} se lleva la partida. {otro} pide revancha.']
+/* ---------- Quién habla ---------- 'otro' es uno de los amigos que miran; el resto, personajes ---------- */
+const PERSONAS={chuy:'Don Chuy',lupe:'Doña Lupe',ajo:'El Ajolote',beto:'Mariachi Beto',chayo:'Abuela Chayo'};
+const COSAS={trajinera:'la trajinera',guitarra:'la guitarra',chile:'el chile',sombrero:'el sombrero',pinata:'la piñata'};
+
+/* ---------- Diálogos: tema (lo que acaba de pasar) -> [quién, qué dice, réplica del jugador, 'apuesta'] ----------
+   {yo} jugador · {otro} otro amigo · {cosa} objeto fallado · {n} cruces · {seg} segundos · {racha} · {fallos} · {ult} cruces de la partida anterior */
+const TEMAS={
+  inicio:[['otro','Reparto yo. Tú salta, {yo}, y no la cagues.','Reparte y calla.'],
+    ['chuy','Tres vidas, güey. A ver cuánto te duran.','Más que a ti la trajinera, Chuy.'],
+    ['ajo','Otro valiente que viene a ahogarse.','Quita, bicho, que salpicas.']],
+  revanchaMal:[['otro','¿Otra? Antes hiciste {ult}. Yo me escondía, cabrón.','Tú con {ult} sacabas marco.'],
+    ['lupe','¿Regresas? Hiciste {ult}. ¡Qué pinche vergüenza!','Ponme un taco y calla, Lupe.']],
+  revanchaBien:[['chuy','Ya volvió el de los {ult} cruces. ¡Qué mamón!','Y vengo a por más, Chuy.'],
+    ['otro','{ult} antes. Ahora viene la hostia, ya verás.','La hostia te la llevas tú.']],
+  primerSalto:[['otro','¡En el primer salto, coño! ¡En el primero!','Estaba midiendo, joder.'],
+    ['chuy','No mames, güey: ni saliste de la orilla.','¡Arrima mejor la barca, cabrón!'],
+    ['chayo','Un salto, mijo. ¡Un pinche salto!','Abuela, esa boca.']],
+  ultimoSalto:[['otro','¡A un salto de la orilla! Eres gilipollas.','Cállate, que lloro.'],
+    ['ajo','¡A un salto, pendejo! ¡A uno!','¡Que ya lo sé, hostia!'],
+    ['beto','A un salto… ¡Qué ranchera me acabas de regalar!','Métete la trompeta por el culo.']],
+  pelo:[['otro','¡Por un pelo de {cosa}! Pero al agua, capullo.','¿Un pelo? ¡Un huevo!'],
+    ['ajo','Rozaste {cosa}, güey. Rozar no cuenta.','Eso dicen de ti en el ring.'],
+    ['chuy','Casi pisas {cosa}. Casi… ¡y a la chingada!','El «casi» te lo comes, Chuy.']],
+  lejos:[['otro','¿Adónde ibas? ¡Ahí solo había agua, melón!','A refrescarme, no te jode.'],
+    ['lupe','Ahí no había nada, pendejo. ¡Nada!','Había agua, Lupe. Mucha.'],
+    ['chayo','¡Ponte lentes, cabrón, que saltas a lo tonto!','¡Abuela, la chancla no!']],
+  lado:[['otro','Saltas de lado y al agua. ¿Eres un cangrejo?','Baile regional, inculto.'],
+    ['ajo','¡La orilla está enfrente, güey, no al lado!','Era una finta, bicho.']],
+  atras:[['otro','¿Para atrás? ¿PARA ATRÁS? ¡Al agua, por cagado!','Cogía carrerilla.'],
+    ['chuy','¡El norte es pa’llá, güey!','¡Pues pon carteles, coño!']],
+  trajinera:[['chuy','¡Tres metros de trajinera y no le atinas, güey!','¡Pues apárcala bien, cabrón!'],
+    ['otro','Fallas la más grande del río. Eso es jugar a la chica.','Y tú ni a pares, payaso.']],
+  guitarra:[['beto','¡Era mi guitarra! ¡Fallas hasta sin tocarla!','Así suena mejor, Beto.'],
+    ['otro','Ni la guitarra te aguanta, desgraciado.','A ti no te aguanta ni tu pareja de mus.']],
+  sombrero:[['beto','¡El sombrero se pisa, no se saluda, güey!','Le tenía respeto. A ti, no.'],
+    ['otro','Un sombrero así de grande y caes fuera. Qué cabeza.','La tuya no cabe ahí, cabezón.']],
+  chile:[['lupe','Le tenías miedo al chile, ¿verdad, cabrón?','Miedo, no. Luego lo pago.'],
+    ['otro','Ni pisas el chile y ya te arde el culo.','Lo que me arde es oírte.']],
+  pinata:[['chayo','¡A la piñata se le pega, no se le huye, menso!','¡Se movía, abuela!'],
+    ['otro','La piñata eres tú: a cada hostia sueltas una vida.','Pues se acaban los caramelos.']],
+  otraVez:[['otro','{fallos} veces fallando {cosa}. ¿Te debe dinero?','Me tiene manía, la hostia.'],
+    ['ajo','¡{fallos} veces lo mismo, güey! ¡Aprende, animal!','¡Que quiten {cosa}, joder!']],
+  borde:[['otro','Te subes a {cosa} y te lleva el río. ¡Salta, coño!','Iba cómodo, déjame.'],
+    ['chuy','¡Se te acabó el río, güey! ¿Nadie te avisó?','¡Avisar es tu puto trabajo!'],
+    ['ajo','¡Adiós, pendejo! ¡Saludos a Veracruz!','Os mando una postal.']],
+  ultimaVida:[['otro','Te queda una vida. Yo pedía mus.','Ni mus ni hostias. Sigo.'],
+    ['ajo','Una vida, cabrón. Ya huele a rana frita.','Lo que huele es tu máscara.'],
+    ['lupe','Una vida más y te hago en salsa verde.','Sin cilantro, por favor.']],
+  apuestaPerdida:[['otro','¿Qué te dije? ¡Al agua! Paga el envido, cabrón.','Luego. Estoy empapado.']],
+  apuestaGanada:[['otro','Vale, has cruzado. Te debo el envido, cabrón.','Y dos más. Suelta la pasta.']],
+  primero:[['otro','Uno. Enhorabuena, ya cruzas como cualquier sapo.','Tú de sapos sabes un rato.'],
+    ['chuy','¡Órale, cruzaste! Yo llevo treinta años, güey.','Y sigues en el mismo charco.']],
+  rapido:[['ajo','¡{seg} segundos! ¿Quién te persigue, cabrón?','{otro}, que le debo pasta.'],
+    ['otro','{seg} segundos y sin mirar. ¡Qué puta potra!','Potra, la tuya: juegas sentado.']],
+  lento:[['lupe','¡{seg} segundos! Se me pudrió el guacamole, güey.','Llegar, he llegado.'],
+    ['otro','{seg} segundos para un charco. Mi abuela te dobla.','Pues que juegue ella al mus por ti.']],
+  apurado:[['ajo','¡Con una vida y cruzas! ¡Qué huevos, cabrón!','Huevos, no: ancas.'],
+    ['otro','Con una vida y vas de órdago. Estás fatal.','Y me lo has querido, primo.']],
+  racha:[['otro','{racha} cruces sin caerte. ¿A quién has pagado?','Con lo que me debes tú.'],
+    ['chuy','¡{racha} sin caerte! ¡Ya bájale, mamón!','Súbele tú al motor, Chuy.']],
+  veloz:[['beto','{n} cruces y el río va en chinga. ¡Salta, güey!','¡Pues toca más rápido, coño!'],
+    ['otro','{n} cruces y el río va como un tiro. Te vas a matar.','Tú mira y aprende.']],
+  normal:[['otro','Van {n}. Envido a que ahora te caes.','¡Quiero! Y dos más.','apuesta'],
+    ['chuy','{n} cruces. Te voy a cobrar peaje, cabrón.','Apúntaselo a {otro}.'],
+    ['lupe','¡{n} cruces! Taco gratis. El otro lo pagas, cabrón.','Lo paga {otro}, que es un rata.'],
+    ['ajo','{n} veces ensuciando mi río con esas patas, cochino.','Así coge sabor.']],
+  record:[['otro','{n}: récord tuyo. Qué asco me das, de verdad.','Enmárcalo, llorón.'],
+    ['beto','¡{n}, récord! ¡Esta va por ti, cabrón!','Y sin desafinar. ¡Milagro!']],
+  quietoOrilla:[['otro','¿Hablas o pasas? ¡Que es para hoy, coño!','Estoy pensando la jugada.'],
+    ['chayo','¿Saltas o te aviento la chancla?','¡Ya voy, ya voy!'],
+    ['chuy','¿Saltas ahorita o cierro el río, güey?','Ahorita. Del mexicano.']],
+  quietoIsla:[['lupe','¿Te quedas en la isla? Son cien pesos la noche.','¿Con desayuno?'],
+    ['otro','En mitad del río y parado. Como tu mus.','Se llama estrategia, inútil.']],
+  quietoEncima:[['chuy','¿Cruzas o viajas? ¡Bájate de {cosa}, güey!','Cinco minutos más.']],
+  fin0:[['otro','Cero cruces. Ni pares, ni juego, ni vergüenza.'],['chuy','Cero, güey. Tres vidas tiradas al pinche río.']],
+  finPoco:[['otro','{n}. Con esa mierda de mano se pide mus, cabrón.'],['lupe','{n} nomás. No te alcanza ni para un taco de aire.']],
+  finCerca:[['otro','Te has quedado a uno de tu récord. ¡A uno, desgraciado!']],
+  finMedio:[['otro','{n}. No está mal. Para ser tú, digo.'],['ajo','{n}, güey. Te respeto. Poquito.']],
+  finRecord:[['otro','Récord: {n}. Mañana no hay quien te aguante, joder.']],
+  finAlto:[['otro','{n} cruces. Vete a tomar por culo, campeón.'],['beto','¡{n} cruces! ¡Qué chingón, cabrón!']]
 };
-/* ---------- Piques: [personaje, lo que dice, lo que contesta quien juega] ---------- */
-const CHUY='Don Chuy', LUPE='Doña Lupe', AJO='El Ajolote Enmascarado', BETO='Mariachi Beto', CHAYO='Abuela Chayo';
-const PIQUES={
-  cruce:[
-    [CHUY,'¡Órale, {yo}! Ni mi trajinera va así.','Es que la tuya la empuja {otro}.'],
-    [CHUY,'¿Y eso del mus se come?','No, pero {otro} siempre se lo traga.'],
-    [AJO,'¡Te reto a dos de tres caídas!','Al agua ya me he caído yo más.'],
-    [AJO,'¿Órdago? ¿Eso es una llave?','La que te va a tumbar, máscara.'],
-    [LUPE,'¡Ándale, {yo}! Te ganaste un taco.','Que sean tres. Paga {otro}.'],
-    [BETO,'¡Ay, ay, ay! Esto merece canción.','Cóbrasela a {otro}.']],
-  caida:[
-    [CHUY,'¡No manches, {yo}! ¡Me salpicaste!','Haber puesto parabrisas.'],
-    [LUPE,'¡Híjole! ¿Eso era un salto?','Era un farol, Lupe. Muy mojado.'],
-    [AJO,'¡Uno, dos, tres! ¡Fuera, {yo}!','¡Árbitro, me ha empujado {otro}!'],
-    [AJO,'Yo vivo en el agua. ¿Y tú, {yo}?','De alquiler, por lo visto.'],
-    [CHAYO,'¡A chanclazos te enseño a saltar!','¡La chancla no, abuela!'],
-    [BETO,'Esta se llama «La rana que no supo».','Tú sí que das la nota, Beto.']],
-  quieto:[
-    [CHUY,'¿Saltas ahorita o ahorita mañana?','Ahorita. Del mexicano.'],
-    [LUPE,'¡Se me enfrían los tacos, {yo}!','Dáselos a {otro}, que no salta.'],
-    [CHAYO,'Voy por la chancla, {yo}.','¡Ya salto, ya salto!'],
-    [AJO,'¿Miedo al agua, {yo}?','Al agua, no. A tu máscara, un poco.']]
-};
-const bolsas={};
-function saca(bolsa,cartas){    // reparte sin repetir hasta agotar la baraja
-  if(!bolsas[bolsa]?.length)bolsas[bolsa]=cartas.map(t=>[Math.random(),t]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
-  return bolsas[bolsa].pop();
+/* Temas que encajan con la jugada; se elige uno al azar entre los que valen */
+function temasCaida(j){         // j: {borde,dir,fila,dist,tipo,fallos,vidas,apuesta}
+  if(j.apuesta)return['apuestaPerdida'];
+  if(j.borde)return['borde'];
+  if(j.dir===2)return['atras'];
+  if(j.dir!==0)return['lado'];
+  if(j.fila===1)return['primerSalto'];
+  if(j.fila===META-1)return['ultimoSalto'];
+  const t=[j.tipo];
+  if(j.dist<.4)t.push('pelo'); else if(j.dist>.65)t.push('lejos');
+  if(j.fallos>1)t.push('otraVez');
+  if(j.vidas===1)t.push('ultimaVida');
+  return t;
 }
-function rellena(...textos){
-  const otros=Object.keys(JUGADORES).filter(k=>k!==e.quien), otro=JUGADORES[otros[Math.random()*otros.length|0]].nombre;
-  return textos.map(t=>t.replaceAll('{yo}',JUGADORES[e.quien].nombre).replaceAll('{otro}',otro).replaceAll('{n}',e.cruces));
+function temasCruce(j){         // j: {n,seg,racha,vidas,supera,apuesta}
+  if(j.apuesta)return['apuestaGanada'];
+  if(j.supera)return['record'];
+  if(j.n===1)return['primero'];
+  if(j.racha%3===0)return['racha'];
+  const t=[];
+  if(j.vidas===1)t.push('apurado');
+  if(j.seg<=8)t.push('rapido'); else if(j.seg>=25)t.push('lento');
+  if(j.n>=8)t.push('veloz');
+  return t.length&&Math.random()<.6?t:['normal'];
 }
-const frase=tema=>rellena(saca(tema,DICHOS[tema]))[0];
-function pique(tema){const [quien,a,b]=saca('pique-'+tema,PIQUES[tema]);return rellena(`${quien}: ${a}`,`{yo}: ${b}`)}
-function globo(texto,clase){$('dicho').textContent=texto;$('dicho').className='ya '+clase;e.habla=2.6}
+const temaFin=j=>!j.n?'fin0':j.batido&&j.n>=3?'finRecord':j.record-j.n===1?'finCerca':j.n>=10?'finAlto':j.n>=5?'finMedio':'finPoco';
+
+const bolsas={}, azar=l=>l[Math.random()*l.length|0];
+function saca(tema){            // reparte sin repetir hasta agotar la baraja del tema
+  if(!bolsas[tema]?.length)bolsas[tema]=TEMAS[tema].map(t=>[Math.random(),t]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  return bolsas[tema].pop();
+}
+function dialogo(tema,habla){   // devuelve [{k: cara, nombre, texto}, réplica?] y si es una apuesta
+  const [q,a,b,ap]=saca(tema), otros=Object.keys(JUGADORES).filter(k=>k!==e.quien);
+  const k=q==='otro'?habla||azar(otros):q, tercero=JUGADORES[azar(otros.filter(o=>o!==k))].nombre;
+  const d={yo:JUGADORES[e.quien].nombre,otro:tercero,cosa:COSAS[e.tipo],n:e.cruces,seg:Math.max(1,Math.round(e.seg)),racha:e.racha,fallos:e.fallos[e.tipo]||0,ult:e.ult};
+  const pon=t=>t.replace(/\{(\w+)\}/g,(m,x)=>d[x]??m).replace(/\bde el\b/g,'del').replace(/\ba el\b/g,'al');
+  return {frases:[{k,nombre:JUGADORES[k]?.nombre||PERSONAS[k],texto:pon(a)},...(b?[{k:e.quien,nombre:d.yo,texto:pon(b)}]:[])],apuesta:ap?k:null};
+}
+function globo(f){
+  $('dichotexto').textContent=f.nombre+': '+f.texto;
+  cara($('cara'),44,f.k);$('dicho').className='ya '+(f.k===e.quien?'yo':PERSONAS[f.k]?'mx':'');
+  e.habla=1.3+f.texto.length*.035;
+}
 function calla(){$('dicho').className='';e.habla=0;e.replica=null}
-function decir(tema){            // la mitad de las veces, pique con réplica; si no, comentario de mus
-  e.replica=null;
-  if(PIQUES[tema]&&Math.random()<.5){const [a,b]=pique(tema);globo(a,'mx');e.replica=b}
-  else globo(frase(tema),'');
-}
+function decir(tema,habla){const d=dialogo(tema,habla);globo(d.frases[0]);e.replica=d.frases[1]||null;e.apuesta=d.apuesta}
 const carril={};
 for(const r in CARRILES){
   const [tipo,v,hueco]=CARRILES[r], len=TIPOS[tipo], paso=len+hueco, n=Math.ceil((COL+len+.5)/paso);
@@ -165,7 +232,7 @@ const rapidez=()=>Math.min(1+.09*e.cruces,2.1);
 const posicion=(c,i)=>((c.desf+i*c.paso)%c.vuelta+c.vuelta)%c.vuelta-c.len;
 
 /* ---------- Estado ---------- */
-const e={quien:null,racha:0,quieto:0,habla:0,batido:false,modo:'inicio',cruces:0,vidas:3,record:0,rana:null,cola:null,t:0,espera:0,ondas:[],confeti:[]};
+const e={quien:null,racha:0,quieto:0,habla:0,batido:false,replica:null,apuesta:null,tipo:'chile',seg:0,fallos:{},ult:null,modo:'inicio',cruces:0,vidas:3,record:0,rana:null,cola:null,t:0,espera:0,ondas:[],confeti:[]};
 const nuevaRana=()=>({x:4,fila:0,dir:0,salto:null});
 e.rana=nuevaRana();
 const guarda=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}, lee=k=>{try{return localStorage.getItem(k)}catch{return null}};
@@ -191,15 +258,19 @@ const apoyo=()=>{               // ¿hay algo bajo la rana?
 };
 function caer(borde){
   e.modo='caida';e.espera=1;e.vidas--;e.cola=null;e.racha=0;
-  const tipo=carril[e.rana.fila].tipo;
-  decir(borde?'borde':Math.random()<.4?tipo:'caida');
+  const c=carril[e.rana.fila],x=e.rana.x;let dist=9;
+  for(let i=0;i<c.n;i++){const p=posicion(c,i);dist=Math.min(dist,Math.max(p-x,x-p-c.len))}
+  e.tipo=c.tipo;if(!borde)e.fallos[c.tipo]=(e.fallos[c.tipo]||0)+1;
+  const ap=e.apuesta;
+  decir(azar(temasCaida({borde,dir:e.rana.dir,fila:e.rana.fila,dist,tipo:c.tipo,fallos:e.fallos[c.tipo],vidas:e.vidas,apuesta:ap})),ap);
   for(let i=0;i<3;i++)e.ondas.push({x:e.rana.x,f:e.rana.fila,t:-i*.14});
   sonar('agua');pintaBarra();
 }
 function llegar(){
   e.cruces++;e.racha++;e.modo='meta';e.espera=1.5;e.cola=null;
   const supera=e.cruces>e.record;
-  decir(supera&&e.record&&!e.batido?'record':DICHOS['racha'+e.racha]?'racha'+e.racha:'cruce');
+  const ap=e.apuesta;
+  decir(azar(temasCruce({n:e.cruces,seg:e.seg,racha:e.racha,vidas:e.vidas,supera:supera&&e.record&&!e.batido,apuesta:ap})),ap);
   if(supera){e.batido=true;e.record=e.cruces;guarda('rana-record-'+e.quien,e.record)}
   const cs=['#e6317f','#ffd23f','#0fa3a3','#ff7a1a','#fff','#7b2fbf'];
   for(let i=0;i<60;i++)e.confeti.push({x:e.rana.x,y:cielo+.4,vx:(Math.random()-.5)*9,vy:-Math.random()*6-1,c:cs[i%6],t:0});
@@ -211,10 +282,14 @@ function paso(dt){
   for(const r in carril)carril[r].desf+=carril[r].v*k*dt;
   for(const o of e.ondas)o.t+=dt; e.ondas=e.ondas.filter(o=>o.t<.9);
   for(const c of e.confeti){c.t+=dt;c.vy+=9*dt;c.x+=c.vx*dt;c.y+=c.vy*dt} e.confeti=e.confeti.filter(c=>c.t<1.8);
-  if(e.habla>0&&(e.habla-=dt)<=0){const b=e.replica;calla();if(b)globo(b,'')}
+  if(e.habla>0&&(e.habla-=dt)<=0){const b=e.replica;calla();if(b)globo(b)}
   const r=e.rana;
   if(e.modo==='juego'){
-    if((e.quieto+=dt)>7){e.quieto=0;decir('quieto')}
+    e.seg+=dt;
+    if((e.quieto+=dt)>7){
+      e.quieto=0;const ap=e.apuesta;if(carril[r.fila])e.tipo=carril[r.fila].tipo;
+      decir(carril[r.fila]?'quietoEncima':r.fila===ISLA?'quietoIsla':'quietoOrilla');e.apuesta=ap;
+    }
     const s=r.salto;
     if(s){
       s.t+=dt/.13;
@@ -233,7 +308,7 @@ function paso(dt){
     }
   }else if(e.modo==='caida'||e.modo==='meta'){
     if((e.espera-=dt)<=0){
-      if(e.vidas<=0)fin(); else{e.rana=nuevaRana();e.modo='juego'}
+      if(e.vidas<=0)fin(); else{e.rana=nuevaRana();e.modo='juego';e.seg=0;e.quieto=0}
     }
   }
 }
@@ -441,6 +516,24 @@ function sonar(q){
 
 /* ---------- Interfaz ---------- */
 function retrato(k,px,color){const d=Math.min(devicePixelRatio||1,3);k.width=k.height=px*d;k.style.width=k.style.height=px+'px';const c=k.getContext('2d');c.scale(px*d,px*d);c.translate(.5,.52);c.scale(.92,.92);dibujaRana(c,0,color)}
+function cara(k,px,quien){       // amigos: su rana; personajes: su retrato
+  if(JUGADORES[quien])return retrato(k,px,JUGADORES[quien].color);
+  const d=Math.min(devicePixelRatio||1,3);k.width=k.height=px*d;k.style.width=k.style.height=px+'px';
+  const c=k.getContext('2d');c.scale(px*d,px*d);c.translate(.5,.5);
+  const ojos=(y=0)=>{for(const s of [-1,1]){disco(c,s*.12,y,.055,'#fff');disco(c,s*.11,y,.03,'#1a1020')}};
+  const bigote=q=>forma(c,'M0 .12C-.1 .06 -.22 .12 -.27 .22C-.16 .2 -.08 .24 0 .18C.08 .24 .16 .2 .27 .22C.22 .12 .1 .06 0 .12Z',q);
+  const ala=(q,q2)=>{disco(c,0,-.14,.47,q,.11);forma(c,'M-.2 -.15C-.18 -.4 -.1 -.48 0 -.48C.1 -.48 .18 -.4 .2 -.15Z',q);linea(c,'M-.19 -.19Q0 -.13 .19 -.19',q2,.05)};
+  if(quien==='chuy'){disco(c,0,.08,.3,'#c98a52',.34);ojos(.02);bigote('#e9e4da');ala('#e0b04a','#0c8f8f')}
+  if(quien==='beto'){forma(c,'M0 .42L-.2 .34V.5ZM0 .42L.2 .34V.5Z','#e6317f');disco(c,0,.08,.28,'#d9a06a',.32);ojos(.02);bigote('#1a1020');ala('#2a1a35','#ffd23f')}
+  if(quien==='lupe'){disco(c,0,.05,.4,'#2a1712',.42);disco(c,0,.1,.28,'#cf9058',.32);ojos(.06);linea(c,'M-.1 .24Q0 .33 .1 .24','#b3124f',.05);
+    [-.28,-.1,.1,.28].forEach((x,i)=>flor(c,x,-.24-(.3-Math.abs(x))*.3,.12,['#e6317f','#ffd23f','#ff7a1a','#fff'][i],'#b3124f'))}
+  if(quien==='chayo'){disco(c,0,-.34,.14,'#d5d2dc');disco(c,0,.02,.35,'#d5d2dc',.36);disco(c,0,.1,.28,'#cf9a6a',.3);ojos(.06);
+    for(const s of [-1,1]){c.strokeStyle='#3b0d2a';c.lineWidth=.025;c.beginPath();c.arc(s*.12,.06,.095,0,TAU);c.stroke()}
+    linea(c,'M-.09 .28Q0 .22 .09 .28','#7a2a2a',.04);c.save();c.translate(.36,.2);c.rotate(.4);disco(c,0,0,.09,'#1f6fc4',.22);linea(c,'M-.07 0L0 -.1L.07 0','#ffd23f',.04);c.restore()}
+  if(quien==='ajo'){for(const s of [-1,1])for(const a of [-.5,0,.5])linea(c,`M${s*.26} ${a*.3}Q${s*.38} ${a*.5} ${s*.44} ${a*.8-.06}`,'#e6317f',.07);
+    disco(c,0,.04,.34,'#ff9fc0',.3);forma(c,'M-.34 -.02C-.3 -.36 .3 -.36 .34 -.02C.2 .14 .1 .06 0 .06C-.1 .06 -.2 .14 -.34 -.02Z','#1f4fb0');
+    for(const s of [-1,1])disco(c,s*.15,-.04,.1,'#ffd23f',.075);ojos(-.04);linea(c,'M-.14 .19Q0 .28 .14 .19','#7a1a48',.04)}
+}
 function pintaBarra(){$('cruces').textContent=e.cruces;$('record').textContent=e.record;[...$('vidas').children].forEach((k,i)=>k.className=i<e.vidas?'':'no');$('vidas').setAttribute('aria-label','Vidas: '+e.vidas)}
 function elige(k){               // cambia de jugador: su rana y su récord
   e.quien=k;e.record=recordDe(k);guarda('rana-quien',k);
@@ -453,14 +546,15 @@ function pintaJugadores(){
 function panel(titulo,texto,boton,eligiendo){
   $('jugadores').hidden=!eligiendo;$('retrato').hidden=!!eligiendo;pintaJugadores();$('titulo').textContent=titulo;$('texto').textContent=texto;$('jugar').textContent=boton;$('panel').hidden=false}
 function fin(){e.modo='fin';sonar('fin');calla();
-  const n=e.cruces;panel(n+(n===1?' cruce':' cruces'),frase(n>=10?'fin10':n>=5?'fin5':n?'fin1':'fin0'),'¡Mus! Otra',true)}
+  const n=e.cruces;panel(n+(n===1?' cruce':' cruces'),(f=>`${f.nombre}: «${f.texto}»`)(dialogo(temaFin({n,record:e.record,batido:e.batido&&e.teniaRecord})).frases[0]),'¡Mus! Otra',true)}
 let previo='juego';
-function pausar(){if(['juego','caida','meta'].includes(e.modo)){previo=e.modo;e.modo='pausa';calla();panel('Pausa',`${JUGADORES[e.quien].nombre} está mirando las cartas.`,'Seguir')}}
+function pausar(){if(['juego','caida','meta'].includes(e.modo)){previo=e.modo;e.modo='pausa';calla();panel('Pausa',`¿Pausa? ${JUGADORES[e.quien].nombre} se nos caga.`,'Seguir')}}
 $('jugar').onclick=()=>{
   if(!e.quien)return;
   despierta();$('panel').hidden=true;$('jugar').blur();
   if(e.modo==='pausa'){e.modo=previo;return}
-  Object.assign(e,{modo:'juego',racha:0,quieto:0,batido:false,cruces:0,vidas:3,rana:nuevaRana(),cola:null,ondas:[],confeti:[]});pintaBarra();decir('inicio');
+  const ult=e.modo==='fin'&&e.jugo===e.quien?e.cruces:null;
+  Object.assign(e,{ult,jugo:e.quien,teniaRecord:e.record>0,seg:0,fallos:{},apuesta:null,modo:'juego',racha:0,quieto:0,batido:false,cruces:0,vidas:3,rana:nuevaRana(),cola:null,ondas:[],confeti:[]});pintaBarra();decir(ult===null?'inicio':ult>=5?'revanchaBien':'revanchaMal');
 };
 $('pausa').onclick=()=>e.modo==='pausa'?$('jugar').click():pausar();
 $('sonido').onclick=()=>{mudo=!mudo;document.body.classList.toggle('mudo',mudo);guarda('rana-mudo',mudo?1:0);despierta()};
@@ -501,7 +595,7 @@ requestAnimationFrame(function ciclo(ahora){
   if(e.modo!=='pausa')while(dt>0){paso(Math.min(dt,1/60));dt-=1/60}
   dibuja();requestAnimationFrame(ciclo);
 });
-globalThis.juego={DICHOS,PIQUES,pique,decir,JUGADORES,frase,e,carril,posicion,rapidez,dibujaRana};          // lo usa scripts/prueba.js
+globalThis.juego={TEMAS,JUGADORES,PERSONAS,COSAS,dialogo,decir,cara,temasCaida,temasCruce,temaFin,e,carril,posicion,rapidez,dibujaRana};          // lo usa scripts/prueba.js
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
